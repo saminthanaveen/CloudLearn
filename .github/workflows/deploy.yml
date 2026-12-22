@@ -1,0 +1,30 @@
+
+name: Deploy CloudLearn to AWS
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Connect GitHub to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::797205943878:role/CloudLearn-GitHub-Deploy-Role
+          aws-region: ap-south-1
+
+      - name: Deploy CloudLearn website
+        run: |
+          aws ssm send-command \
+            --instance-ids "i-09cbd13a7c7e51cda" \
+            --document-name "AWS-RunShellScript" \
+            --parameters 'commands=["set -e","cd /home/ubuntu/CloudLearn","git fetch origin","git reset --hard origin/main","sudo cp -a index.html about.html contact.html internship.html resources.html services.html css js assets /var/www/html/","sudo chown -R www-data:www-data /var/www/html","sudo nginx -t","sudo systemctl reload nginx"]' \
+            --region ap-south-1
